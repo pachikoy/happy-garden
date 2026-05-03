@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ハッピーチャンス">
+<meta name="theme-color" content="#0c0c14">
+<title>ハッピーチャンス ✦</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { height:100%; }
+
+body {
+  background: #0c0c14;
+  color: #ede5d5;
+  font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+}
+
+/* ── Full-page background canvas (dark starfield) ── */
+#bg {
+  position: fixed;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── App shell ── */
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 430px;
+  padding: 56px 24px 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Header ── */
+.ttl {
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: #c9a96e;
+  opacity: 0.65;
+  margin-bottom: 14px;
+}
+#countEl {
+  font-size: 84px;
+  font-weight: 500;
+  line-height: 1;
+  color: #f0d898;
+  text-shadow: 0 0 48px rgba(240,216,152,0.38);
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.sub {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: #5a5450;
+  margin-bottom: 28px;
+}
+
+/* ── Garden canvas ── */
+#garden {
+  width: 100%;
+  height: 260px;
+  display: block;
+  margin-bottom: 20px;
+  border-radius: 2px;
+}
+
+/* ── Message ── */
+#msg {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14.5px;
+  letter-spacing: 0.07em;
+  color: #f0d898;
+  text-shadow: 0 0 18px rgba(240,216,152,0.45), 0 0 42px rgba(240,216,152,0.18);
+  text-align: center;
+  padding: 0 16px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.4,0.64,1);
+  margin-bottom: 14px;
+  width: 100%;
+}
+#msg.on { opacity: 1; transform: translateY(0); }
+
+/* ── Button ── */
+#btn {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: none;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  position: relative;
+  will-change: transform;
+  margin-bottom: 16px;
+}
+/* main circle face */
+.btn-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%,
+    rgba(201,169,110,0.08) 0%,
+    rgba(12,12,20,0.0) 70%);
+  border: 1px solid rgba(201,169,110,0.28);
+  box-shadow:
+    0 0 0 1px rgba(201,169,110,0.06) inset,
+    0 0 32px rgba(201,169,110,0.10);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#btn.press .btn-face {
+  border-color: rgba(201,169,110,0.6);
+  box-shadow:
+    0 0 0 1px rgba(201,169,110,0.15) inset,
+    0 0 52px rgba(201,169,110,0.42);
+}
+/* outer orbit ring */
+.btn-orbit {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1px solid rgba(201,169,110,0.10);
+  pointer-events: none;
+}
+/* four tick marks at N/E/S/W */
+.btn-ticks {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.btn-ticks::before, .btn-ticks::after {
+  content: '';
+  position: absolute;
+  background: rgba(201,169,110,0.35);
+}
+/* horizontal tick pair */
+.btn-ticks::before {
+  width: 6px; height: 1px;
+  top: 50%; left: 0;
+  transform: translateY(-50%);
+  box-shadow: calc(100% + 8px) 0 0 0 rgba(201,169,110,0.35);
+}
+/* vertical tick pair */
+.btn-ticks::after {
+  width: 1px; height: 6px;
+  left: 50%; top: 0;
+  transform: translateX(-50%);
+  box-shadow: 0 calc(100% + 8px) 0 0 rgba(201,169,110,0.35);
+}
+/* centre ✦ icon */
+.btn-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: rgba(201,169,110,0.55);
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: 0;
+  transition: color 0.2s, text-shadow 0.2s;
+}
+#btn.press .btn-icon {
+  color: rgba(240,216,152,0.85);
+  text-shadow: 0 0 14px rgba(240,216,152,0.6);
+}
+
+/* label below button */
+.btn-lbl {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: rgba(201,169,110,0.45);
+  margin-bottom: 32px;
+}
+
+/* ── Log ── */
+.log-hd {
+  font-size: 9.5px;
+  letter-spacing: 0.38em;
+  color: #5a5450;
+  text-align: center;
+  margin-bottom: 14px;
+  width: 100%;
+}
+.log-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.log-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.022);
+  border: 1px solid rgba(255,255,255,0.042);
+  border-radius: 3px;
+}
+.log-n { font-size:10.5px; color:#c9a96e; opacity:0.5; min-width:22px; }
+.log-m { font-size:11.5px; color:rgba(237,229,213,0.58); flex:1; line-height:1.5; }
+.log-t { font-size:9.5px;  color:#5a5450; white-space:nowrap; }
+
+/* ── Reset ── */
+#resetBtn {
+  margin-top: 28px;
+  background: none;
+  border: 1px solid rgba(255,255,255,0.07);
+  color: #5a5450;
+  cursor: pointer;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  padding: 8px 24px;
+  border-radius: 2px;
+  transition: border-color 0.2s, color 0.2s;
+}
+#resetBtn:hover { border-color: rgba(255,255,255,0.14); color: #ede5d5; }
+
+/* ── Spark burst ── */
+.spark {
+  position: fixed;
+  pointer-events: none;
+  z-index: 999;
+  animation: sfly var(--d) cubic-bezier(0.1,1,0.28,1) forwards;
+}
+@keyframes sfly {
+  0%   { opacity:1;  transform:translate(0,0) scale(1.3) rotate(0deg); }
+  30%  { opacity:1; }
+  100% { opacity:0;  transform:translate(var(--x),var(--y)) scale(0) rotate(var(--r)); }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="app">
+  <div class="ttl">ありがとう、神様</div>
+  <div id="countEl">0</div>
+  <div class="sub">happy points</div>
+
+  <canvas id="garden"></canvas>
+
+  <div id="msg"></div>
+
+  <button id="btn">
+    <div class="btn-face"></div>
+    <div class="btn-orbit"></div>
+    <div class="btn-ticks"></div>
+    <div class="btn-icon">✦</div>
+  </button>
+  <div class="btn-lbl">嫌なことがあったら押してね</div>
+
+  <div class="log-hd">— HAPPY LOG —</div>
+  <div class="log-list" id="logList"></div>
+  <button id="resetBtn">リセット</button>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════
+   50 MESSAGES
+═══════════════════════════════════════════ */
+const MSGS = [
+  'ありがとう ✦',
+  '頭を空っぽに！',
+  'すべては最善に向かっている',
+  'この経験が、未来の宝になる',
+  'あなたは強くなっている',
+  'ここにいる。それだけで奇跡',
+  '感謝が、奇跡を引き寄せる',
+  'ハッピーゲット！',
+  'その痛みは、花の種だった',
+  '神様、ありがとう ✦',
+];
+const rMsg = () => MSGS[Math.floor(Math.random() * MSGS.length)];
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+const KEY = 'hg_v6';
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(_){}
+  return { n:0, log:[], flowers:[], stars:[] };
+}
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      n: S.n, log: S.log,
+      flowers: S.flowers.map(f => ({
+        x:f.x, y:f.y, r:f.r, pi:f.pi, pn:f.pn, rot:f.rot,
+        fp:f.fp, fs:f.fs, fd:f.fd, sp:f.sp, ss:f.ss, sd:f.sd,
+        layer:f.layer, shapes:f.shapes,
+      })),
+      stars: S.stars.map(s => ({x:s.x, y:s.y, sz:s.sz, ci:s.ci, ph:s.ph})),
+    }));
+  } catch(_){}
+}
+let S = load();
+
+/* ═══════════════════════════════════════════
+   CANVAS SETUP
+═══════════════════════════════════════════ */
+// --- Background ---
+const bgC = document.getElementById('bg');
+const bgX = bgC.getContext('2d');
+function resizeBg() {
+  bgC.width  = window.innerWidth;
+  bgC.height = window.innerHeight;
+}
+
+// --- Garden ---
+const gc = document.getElementById('garden');
+const gx = gc.getContext('2d');
+function resizeGarden() {
+  const w = gc.parentElement.clientWidth || 380;
+  gc.width  = w;
+  gc.height = 260;
+  gc.style.width  = w + 'px';
+  gc.style.height = '260px';
+}
+
+window.addEventListener('resize', () => { resizeBg(); resizeGarden(); });
+resizeBg();
+resizeGarden();
+
+/* ═══════════════════════════════════════════
+   BACKGROUND STARFIELD
+═══════════════════════════════════════════ */
+const BG_STARS = Array.from({length:120}, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 0.85 + 0.1,
+  ph: Math.random() * Math.PI * 2,
+  sp: 0.0006 + Math.random() * 0.003,
+}));
+
+function drawBg(t) {
+  bgX.clearRect(0, 0, bgC.width, bgC.height);
+  BG_STARS.forEach(s => {
+    const a = 0.07 + 0.52 * Math.sin(t * s.sp + s.ph);
+    bgX.beginPath();
+    bgX.arc(s.x * bgC.width, s.y * bgC.height, s.r, 0, Math.PI*2);
+    bgX.fillStyle = `rgba(240,228,196,${a.toFixed(3)})`;
+    bgX.fill();
+  });
+}
+
+/* ═══════════════════════════════════════════
+   FLOWER PALETTE
+═══════════════════════════════════════════ */
+const PAL = [
+  [340, 75],  // pink-rose
+  [ 45, 80],  // warm gold
+  [270, 55],  // lavender
+  [150, 50],  // sage green
+  [ 20, 80],  // peach
+  [210, 60],  // sky blue
+  [320, 70],  // magenta-pink
+  [ 55, 85],  // sunflower
+  [180, 45],  // teal
+  [  0, 65],  // coral
+];
+
+function petalColor(hue, sat, lightness, alpha) {
+  return `hsla(${hue},${sat}%,${lightness}%,${alpha})`;
+}
+
+/* ═══════════════════════════════════════════
+   DRAW ONE FLOWER
+═══════════════════════════════════════════ */
+function drawFlower(f, t) {
+  const [hue, sat] = PAL[f.pi];
+  const pn = f.pn;
+
+  const floatY = Math.sin(t * f.fs + f.fp) * f.fd;
+  const sway   = Math.sin(t * f.ss + f.sp) * f.sd;
+
+  // Spring bloom scale — only for newly added flowers
+  let bloomScale = 1;
+  if (f._bloom) {
+    const elapsed = t - f._bloom;
+    const dur = 900; // ms
+    if (elapsed < dur) {
+      // spring: overshoot then settle at 1.0
+      const p = elapsed / dur;
+      // damped spring formula: e^(-6p) * cos(2π*1.4*p) overshoot
+      bloomScale = 1 - Math.exp(-6 * p) * Math.cos(2 * Math.PI * 1.4 * p);
+      bloomScale = Math.max(0, bloomScale);
+    } else {
+      f._bloom = null; // done, free memory
+    }
+  }
+
+  gx.save();
+  gx.translate(f.x, f.y + floatY);
+  gx.rotate(f.rot + sway);
+  if (bloomScale !== 1) gx.scale(bloomScale, bloomScale);
+
+  const r = f.r;
+  // per-petal shape variety (stored on flower so they don't change each frame)
+  const shapes = f.shapes;
+
+  // outer diffuse halo
+  for (let i = 0; i < pn; i++) {
+    const s = shapes[i];
+    gx.save();
+    gx.rotate((i / pn) * Math.PI * 2 + Math.PI / pn + s.angleOff);
+    const cy = -r * s.haloLen;
+    const grad = gx.createRadialGradient(0, cy, 0, 0, cy, r * s.haloLen);
+    grad.addColorStop(0, petalColor(hue, sat, 88, 0.38));
+    grad.addColorStop(1, petalColor(hue, sat, 75, 0));
+    gx.beginPath();
+    gx.ellipse(0, cy, r * s.haloW, r * s.haloLen, 0, 0, Math.PI*2);
+    gx.fillStyle = grad;
+    gx.fill();
+    gx.restore();
+  }
+
+  // main petals — higher opacity, varied shape
+  for (let i = 0; i < pn; i++) {
+    const s = shapes[i];
+    gx.save();
+    gx.rotate((i / pn) * Math.PI * 2 + s.angleOff);
+    const cy = -r * s.len * 0.52;
+    const grad = gx.createRadialGradient(0, -r*0.22, 0, 0, -r*s.len, r*s.len*0.9);
+    grad.addColorStop(0,   petalColor(hue, sat, 94, 0.88));
+    grad.addColorStop(0.55, petalColor(hue, sat, 82, 0.72));
+    grad.addColorStop(1,   petalColor(hue, sat, 72, 0.12));
+    gx.beginPath();
+    gx.ellipse(0, cy, r * s.w, r * s.len, 0, 0, Math.PI*2);
+    gx.fillStyle = grad;
+    gx.fill();
+    // petal sheen
+    gx.beginPath();
+    gx.ellipse(r*s.sheenX, cy * 0.7, r*0.06, r*s.len*0.35, s.sheenRot, 0, Math.PI*2);
+    gx.fillStyle = 'rgba(255,255,255,0.22)';
+    gx.fill();
+    gx.restore();
+  }
+
+  // centre glow
+  const cg = gx.createRadialGradient(0, 0, 0, 0, 0, r*0.34);
+  cg.addColorStop(0,    'rgba(255,255,255,0.98)');
+  cg.addColorStop(0.28, `hsla(${hue+20},90%,90%,0.92)`);
+  cg.addColorStop(1,    `hsla(${hue},80%,72%,0.22)`);
+  gx.beginPath();
+  gx.arc(0, 0, r*0.34, 0, Math.PI*2);
+  gx.fillStyle = cg;
+  gx.fill();
+
+  // stamen dots
+  for (let i = 0; i < 6; i++) {
+    const a = (i/6)*Math.PI*2;
+    gx.beginPath();
+    gx.arc(Math.cos(a)*r*0.18, Math.sin(a)*r*0.18, r*0.044, 0, Math.PI*2);
+    gx.fillStyle = `hsla(${hue+15},80%,94%,0.6)`;
+    gx.fill();
+  }
+
+  gx.restore();
+}
+
+/* ═══════════════════════════════════════════
+   DRAW GARDEN SPARKLE STARS
+═══════════════════════════════════════════ */
+const SCOLS = ['#f0e6c8','#c9a96e','#f5d080','#e8c8f8','#c8f0e8','#f8c8e0','#d8f0ff'];
+
+function drawGStar(s, t) {
+  const tw = 0.3 + 0.7 * Math.sin(t * 0.0018 + s.ph);
+  gx.save();
+  gx.translate(s.x, s.y);
+  gx.rotate(t * 0.0004 + s.ph);
+  gx.globalAlpha = 0.28 + 0.65 * tw;
+  gx.fillStyle = SCOLS[s.ci];
+  gx.shadowColor = SCOLS[s.ci];
+  gx.shadowBlur  = 7 * tw;
+  const z = s.sz;
+  const pts = [[0,-z],[z*.18,-z*.18],[z,0],[z*.18,z*.18],[0,z],[-z*.18,z*.18],[-z,0],[-z*.18,-z*.18]];
+  gx.beginPath(); gx.moveTo(pts[0][0],pts[0][1]);
+  pts.slice(1).forEach(p=>gx.lineTo(p[0],p[1]));
+  gx.closePath(); gx.fill();
+  gx.restore();
+}
+
+/* ═══════════════════════════════════════════
+   MAIN RENDER LOOP
+═══════════════════════════════════════════ */
+function frame(t) {
+  drawBg(t);
+
+  // garden
+  gx.clearRect(0, 0, gc.width, gc.height);
+
+  // draw back-layer flowers first, then front
+  const back  = S.flowers.filter(f => f.layer <  0.5);
+  const front = S.flowers.filter(f => f.layer >= 0.5);
+
+  back.forEach(f  => drawFlower(f, t));
+  S.stars.slice(0, S.stars.length>>1).forEach(s => drawGStar(s, t));
+  front.forEach(f => drawFlower(f, t));
+  S.stars.slice(S.stars.length>>1).forEach(s   => drawGStar(s, t));
+
+  // empty state hint
+  if (S.n === 0) {
+    gx.fillStyle = 'rgba(201,169,110,0.2)';
+    gx.font = '12px "Shippori Mincho", serif';
+    gx.textAlign = 'center';
+    gx.fillText('最初のハッピーチャンスを押してみて', gc.width/2, gc.height/2);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+/* ═══════════════════════════════════════════
+   NEW FLOWER DATA
+═══════════════════════════════════════════ */
+let _fid = 0;
+
+function newFlower() {
+  const W = gc.width, H = gc.height;
+  const r  = 16 + Math.random() * 22;
+  const pn = 5 + Math.floor(Math.random() * 4);
+  // pre-generate per-petal shape variety so they're stable each frame
+  const shapes = Array.from({length: pn}, () => ({
+    len:      0.44 + Math.random() * 0.22,   // petal length multiplier
+    w:        0.18 + Math.random() * 0.12,   // petal width
+    haloLen:  0.50 + Math.random() * 0.18,
+    haloW:    0.22 + Math.random() * 0.12,
+    angleOff: (Math.random() - 0.5) * 0.18, // slight rotation offset per petal
+    sheenX:   (Math.random() - 0.5) * 0.08,
+    sheenRot: (Math.random() - 0.5) * 0.4,
+  }));
+  return {
+    _id: _fid++,
+    x: r + 8 + Math.random() * (W - r*2 - 16),
+    y: r + 12 + Math.random() * (H - r*2 - 24),
+    r, pn, shapes,
+    pi:  Math.floor(Math.random() * PAL.length),
+    rot: Math.random() * Math.PI * 2,
+    layer: Math.random(),
+    fp: Math.random() * Math.PI * 2,
+    fs: 0.0004 + Math.random() * 0.0005,
+    fd: 3 + Math.random() * 6,
+    sp: Math.random() * Math.PI * 2,
+    ss: 0.0003 + Math.random() * 0.0005,
+    sd: 0.04 + Math.random() * 0.07,
+  };
+}
+
+function newStar() {
+  return {
+    x:  4 + Math.random() * (gc.width  - 8),
+    y:  4 + Math.random() * (gc.height - 8),
+    sz: 2.5 + Math.random() * 6,
+    ci: Math.floor(Math.random() * SCOLS.length),
+    ph: Math.random() * Math.PI * 2,
+  };
+}
+
+/* ═══════════════════════════════════════════
+   SPRING PHYSICS BUTTON
+═══════════════════════════════════════════ */
+const btn = document.getElementById('btn');
+let sp = { v:1, vel:0, tgt:1 };
+let spRaf = null;
+
+function tickSp() {
+  const k=300, d=20;
+  sp.vel += (-(k*(sp.v - sp.tgt)) - d*sp.vel) * 0.016;
+  sp.v   += sp.vel * 0.016;
+  btn.style.transform = `scale(${sp.v.toFixed(4)})`;
+  if (Math.abs(sp.v-sp.tgt)<0.001 && Math.abs(sp.vel)<0.001) {
+    sp.v=sp.tgt; sp.vel=0; btn.style.transform=`scale(${sp.v})`;
+  } else {
+    spRaf = requestAnimationFrame(tickSp);
+  }
+}
+function press()   { sp.tgt=0.80; btn.classList.add('press');    cancelAnimationFrame(spRaf); spRaf=requestAnimationFrame(tickSp); }
+function release() { sp.tgt=1;    btn.classList.remove('press'); cancelAnimationFrame(spRaf); spRaf=requestAnimationFrame(tickSp); }
+
+btn.addEventListener('pointerdown',  press);
+btn.addEventListener('pointerup',    release);
+btn.addEventListener('pointerleave', release);
+btn.addEventListener('pointercancel',release);
+
+/* ═══════════════════════════════════════════
+   GOLD SPARKS
+═══════════════════════════════════════════ */
+const SP_CH = ['✦','✧','✩','★','✺','✿','❀','⁕','✵','☆','❋'];
+const SP_CL = ['#f0e6c8','#f5d080','#c9a96e','#ffe8a0','#ffd060','#ffccdd','#ffe0ee'];
+
+function sparks(cx, cy) {
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement('div');
+    el.className = 'spark';
+    el.textContent = SP_CH[Math.floor(Math.random()*SP_CH.length)];
+    const col = SP_CL[Math.floor(Math.random()*SP_CL.length)];
+    const ang = (i/20)*Math.PI*2 + Math.random()*0.3;
+    const dst = 55 + Math.random()*115;
+    const dur = 750 + Math.random()*850;
+    el.style.cssText = `
+      left:${cx}px;top:${cy}px;
+      color:${col};
+      text-shadow:0 0 8px ${col};
+      font-size:${10+Math.random()*13}px;
+      --x:${(Math.cos(ang)*dst).toFixed(1)}px;
+      --y:${(Math.sin(ang)*dst).toFixed(1)}px;
+      --r:${(Math.random()*360-180).toFixed(0)}deg;
+      --d:${dur.toFixed(0)}ms;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), dur+80);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   COUNT BUMP
+═══════════════════════════════════════════ */
+const countEl = document.getElementById('countEl');
+function bumpCount() {
+  countEl.style.transition = 'none';
+  countEl.style.transform  = 'scale(1.18)';
+  requestAnimationFrame(() => {
+    countEl.style.transition = 'transform 0.55s cubic-bezier(0.34,2.0,0.64,1)';
+    countEl.style.transform  = 'scale(1)';
+  });
+}
+
+/* ═══════════════════════════════════════════
+   MESSAGE
+═══════════════════════════════════════════ */
+const msgEl = document.getElementById('msg');
+let msgTimer;
+function showMsg(txt) {
+  msgEl.classList.remove('on');
+  void msgEl.offsetWidth;
+  msgEl.textContent = txt;
+  msgEl.classList.add('on');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => msgEl.classList.remove('on'), 2800);
+}
+
+/* ═══════════════════════════════════════════
+   ADD HAPPY
+═══════════════════════════════════════════ */
+btn.addEventListener('click', () => {
+  S.n++;
+  countEl.textContent = S.n;
+  bumpCount();
+
+  const r = btn.getBoundingClientRect();
+  sparks(r.left + r.width/2, r.top + r.height/2);
+
+  const msg = rMsg();
+  showMsg(msg);
+
+  const now = new Date();
+  const ts  = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  S.log.unshift({ n:S.n, msg, ts });
+  if (S.log.length > 60) S.log.pop();
+
+  // Add 1 flower + 2 stars (never touch existing)
+  const nf = newFlower();
+  nf._bloom = performance.now();
+  S.flowers.push(nf);
+  S.stars.push(newStar(), newStar());
+  if (S.stars.length > 80) S.stars.splice(0, S.stars.length - 80);
+
+  save();
+  renderLog();
+});
+
+/* ═══════════════════════════════════════════
+   LOG
+═══════════════════════════════════════════ */
+const logList = document.getElementById('logList');
+function renderLog() {
+  logList.innerHTML = '';
+  S.log.slice(0,10).forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'log-row';
+    d.innerHTML = `<span class="log-n">#${e.n}</span><span class="log-m">${e.msg}</span><span class="log-t">${e.ts}</span>`;
+    logList.appendChild(d);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════ */
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('本当にリセットしますか？\nすべてのハッピーが消えます。')) return;
+  S = { n:0, log:[], flowers:[], stars:[] };
+  save();
+  countEl.textContent = '0';
+  renderLog();
+});
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+renderLog();
+
+// Ensure loaded flowers have shapes (fallback for old saves)
+S.flowers.forEach(f => {
+  if (!f.shapes) {
+    f.shapes = Array.from({length: f.pn || 6}, () => ({
+      len:0.52, w:0.24, haloLen:0.55, haloW:0.26,
+      angleOff:0, sheenX:0, sheenRot:0,
+    }));
+  }
+});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
